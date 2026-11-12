@@ -1,0 +1,52 @@
+{
+  "name": "accounting-desktop",
+  "version": "1.0.3",
+  "description": "Accounting program",
+  "main": "main.js",
+  "author": "Shop",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never",
+    "release": "electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.shop.accounting",
+    "productName": "نظام محاسبة معرض الشباسي",
+    "artifactName": "Accounting-Setup-${version}.${ext}",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "app.js",
+      "icon.ico",
+      "icon.png",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "نظام محاسبة معرض الشباسي"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "faragelhagry-cmd",
+      "repo": "accounting-desktop"
+    }
+  },
+  "allowScripts": {
+    "electron@31.7.7": true
+  }
+}
