@@ -1,0 +1,44 @@
+name: Build Windows installer
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that all program files were uploaded
+        shell: bash
+        run: |
+          ls -la
+          for f in main.js preload.js package.json index.html app.js icon.ico; do
+            if [ ! -f "$f" ]; then echo "::error::الملف $f مش موجود في الصفحة الرئيسية للـ Repository - ارفعه جنب package.json"; exit 1; fi
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Build (and publish a GitHub Release if this push is a version tag like v1.0.4)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            npm run release
+          else
+            npm run dist
+          fi
+      - name: Verify the installer contains the program page
+        shell: bash
+        run: |
+          npx --yes @electron/asar list dist/win-unpacked/resources/app.asar | tee asar-list.txt
+          grep -q "index.html" asar-list.txt || { echo "::error::index.html مش جوه البرنامج المتبني"; exit 1; }
+          grep -q "app.js" asar-list.txt || { echo "::error::app.js مش جوه البرنامج المتبني"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Accounting-Installer
+          path: dist/*.exe
