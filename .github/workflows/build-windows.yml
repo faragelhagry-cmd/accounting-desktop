@@ -1,6 +1,11 @@
 name: Build Windows installer
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'اسم الاصدار اللي عايز ترفع عليه ملفات التثبيت (مثلا v1.0.4). سيبه فاضي لو عايز تجرب البناء بس'
+        required: false
+        default: ''
   push:
     branches: [ main ]
     tags: [ 'v*' ]
@@ -22,16 +27,9 @@ jobs:
         with:
           node-version: 20
       - run: npm install
-      - name: Build (and publish a GitHub Release if this push is a version tag like v1.0.4)
+      - name: Build the installer (no publishing here - files are uploaded to the Release in the next steps)
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            npm run release
-          else
-            npm run dist
-          fi
+        run: npm run dist
       - name: Verify the installer contains the program page
         shell: bash
         run: |
@@ -41,4 +39,32 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Accounting-Installer
-          path: dist/*.exe
+          path: |
+            dist/*.exe
+            dist/latest.yml
+            dist/*.blockmap
+      - name: Upload installer files to the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${INPUT_TAG}"
+          fi
+          if [ -z "$TAG" ]; then
+            echo "No release tag given - skipping upload to a Release (build only)."
+            exit 0
+          fi
+          VER=$(node -p "require('./package.json').version")
+          if [ "v$VER" != "$TAG" ]; then
+            echo "::error::رقم الاصدار في package.json هو $VER بس اسم الـ Release هو $TAG. لازم يبقوا زي بعض (مثلا package.json = 1.0.4 والـ tag = v1.0.4)"
+            exit 1
+          fi
+          ls -la dist
+          test -f dist/latest.yml || { echo "::error::ملف latest.yml ما اتعملش في dist"; exit 1; }
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes "$TAG"
+          gh release upload "$TAG" dist/*.exe dist/latest.yml dist/*.blockmap --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Uploaded installer files to release $TAG"
