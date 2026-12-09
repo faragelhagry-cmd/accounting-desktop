@@ -1749,7 +1749,7 @@ const old=w.person;w.note=(v.n||'').trim();
 if(pers&&np!=old){w.person=np;w.cust=np;(D.cash||[]).forEach(e=>{if(e.wid==w.id){e.person=np;if(old&&e.note.endsWith(' - '+old))e.note=e.note.slice(0,e.note.length-old.length)+np}});(D.sn||[]).forEach(u=>{if(u.wid==w.id)u.cust=np})}
 LOG('تعديل مسحوبات رقم '+w.no);toast('تم التعديل');setTimeout(()=>wdShow(id),0)})}
 /* ===== تفعيل البرنامج (كود موقّع من المطوّر، مرتبط بالجهاز والإصدار، مع سماح يوم) ===== */
-let ACT_PUB='BDTEA4Tr6PhIFMRYutHn3HMydgnhZ6WuCtV4RBacjxTUQQ0UkoWUpOCqSvr4ppFyqPoAuRscHGFMsS269eOJu9s=';
+let ACT_PUB='BGQLf5JDETWoqacG2vsLagGRh98iWtasCUhGfJVITwRi6UkDjsNHhIVjPWzdPh+PpQem9FgW9fHrK47SkjLjUS8=';
 const ACT={ok:0,t:0,id:'',ver:'',seen:0,timer:0};
 const ACT_A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const actNorm=s=>String(s||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
