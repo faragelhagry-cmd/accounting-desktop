@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>نظام محاسبة معرض الشباسي</title>
 <style>
@@ -137,7 +138,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--pr) 13%,var(--card))}
 .pg *{color:#000}
 .pgf{margin-top:auto}
 .pgt{width:100%;border-collapse:collapse;table-layout:fixed}
-.pgt th,.pgt td{border:1px solid #000;padding:var(--cp,6px) 6px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:transparent;color:#000}
+.pgt th,.pgt td{font-size:inherit;border:1px solid #000;padding:var(--cp,6px) 6px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:transparent;color:#000}
 .pgt.wr td{white-space:normal}.pgt th{background:#eee;font-weight:800}
 .stmp{width:150px;height:78px;line-height:78px;border:1.5px solid #000;text-align:center;font-size:12px;box-sizing:border-box;flex:none}
 html[dir=ltr] .pgt th,html[dir=ltr] .pgt td{text-align:left}
@@ -651,6 +652,49 @@ nav button.on{box-shadow:inset 0 -3px 0 var(--pr),0 2px 8px rgba(10,40,35,.07)}
 .nmfull{display:none;width:100%;color:var(--mut);font-size:12.5px;white-space:normal}
 .nmw.open .nms{display:none}
 .nmw.open .nmfull{display:block}
+
+/* ===== v1.0.6: تحديث التصميم (طبقة تحسين فوق التصميم الحالي) ===== */
+:root{--r1:12px;--r2:18px;--sh1:0 1px 2px rgba(10,35,30,.06),0 3px 10px rgba(10,35,30,.05);--sh2:0 10px 34px rgba(10,35,30,.16);--ring:color-mix(in srgb,var(--pr) 24%,transparent)}
+html,body{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.55}
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mut) 45%,transparent) transparent}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--mut) 40%,transparent);border-radius:9px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--mut) 65%,transparent);background-clip:padding-box;border:2px solid transparent}
+::selection{background:color-mix(in srgb,var(--pr) 28%,transparent)}
+header{background:linear-gradient(135deg,var(--pr),var(--pr2));box-shadow:0 6px 22px color-mix(in srgb,var(--pr) 28%,transparent)}
+header input{border-radius:12px;backdrop-filter:blur(6px)}
+header input:focus{box-shadow:0 0 0 3px #ffffff44;background:#ffffff33}
+h2{font-weight:800;letter-spacing:-.1px}h3{font-weight:700}
+.k,.tw,.sum,.lri,.card{border-radius:var(--r2)}
+.k{border-color:color-mix(in srgb,var(--bd) 70%,transparent);box-shadow:var(--sh1)}
+.tw{border-color:color-mix(in srgb,var(--bd) 70%,transparent);box-shadow:var(--sh1)}
+.kk{transition:transform .18s,box-shadow .18s,border-color .18s}
+.kk:hover{transform:translateY(-3px);box-shadow:var(--sh2);border-color:color-mix(in srgb,var(--pr) 35%,var(--bd))}
+.k b{font-weight:800;letter-spacing:-.2px}
+.btn{background:linear-gradient(135deg,var(--pr),var(--pr2));border-radius:var(--r1);font-weight:700;box-shadow:0 3px 10px color-mix(in srgb,var(--pr) 26%,transparent);transition:transform .15s,box-shadow .15s,filter .15s}
+.btn:hover{filter:brightness(1.07);transform:translateY(-1px);box-shadow:0 6px 16px color-mix(in srgb,var(--pr) 32%,transparent)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.g{background:var(--soft);box-shadow:none}.btn.g:hover{background:color-mix(in srgb,var(--pr) 14%,var(--soft));box-shadow:none}
+.abtn{border-radius:16px;box-shadow:var(--sh1);transition:transform .15s,box-shadow .15s,background .15s}.abtn:hover{box-shadow:var(--sh2)}
+nav button{border-radius:12px;transition:background .15s,color .15s}nav button:hover{background:color-mix(in srgb,var(--pr) 8%,transparent);color:var(--pr)}
+input,select,textarea{border-radius:var(--r1);background:color-mix(in srgb,var(--card) 60%,var(--bg));transition:border-color .15s,box-shadow .15s,background .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--pr);box-shadow:0 0 0 3px var(--ring);background:var(--card)}
+input[type=checkbox],input[type=radio]{accent-color:var(--pr)}
+.tw table th{background:color-mix(in srgb,var(--pr) 9%,var(--card));font-size:12.5px;letter-spacing:.2px;padding:11px 12px;border-bottom:1px solid var(--bd)}
+.tw table td{padding:11px 12px;border-top:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+.tw tbody tr:nth-child(even){background:transparent}
+.tw tbody tr{transition:background .12s}.tw tbody tr:hover td{background:color-mix(in srgb,var(--pr) 5%,transparent)}
+.tag{font-weight:700;border-radius:99px;padding:3px 10px}
+.chips button{border-radius:99px;transition:background .15s,border-color .15s}.chips button:hover{border-color:var(--pr)}
+#ov{background:rgba(6,20,18,.5);backdrop-filter:blur(4px)}
+#box,#box2{box-shadow:var(--sh2);border-radius:22px 22px 0 0}
+#ov2{backdrop-filter:blur(4px)}#box2{border-radius:22px}
+#toast{border-radius:14px;box-shadow:var(--sh2);padding:11px 20px;font-weight:600}
+.sum{border:1px solid color-mix(in srgb,var(--pr) 18%,transparent)}
+html:has(.loginw){background:radial-gradient(1100px 520px at 50% -8%,color-mix(in srgb,var(--pr) 22%,transparent),transparent 70%),var(--bg);min-height:100%}html:has(.loginw) body{background:transparent}
+.loginw{margin-top:9vh!important}
+.lgc{padding:30px 26px;border-radius:26px;box-shadow:var(--sh2)}
+.lgc h2{display:flex;align-items:center;gap:10px;font-size:22px;margin-bottom:4px}
+.lgc .btn{height:48px;font-size:16px;border-radius:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <style id="pgs"></style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript></head>
 <body>

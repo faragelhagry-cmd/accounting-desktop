@@ -34,6 +34,26 @@ if (!gotLock) {
   }
   const readCfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile, 'utf8')); } catch (e) { return {}; } };
   const writeCfg = (c) => { ensure(); fs.writeFileSync(cfgFile, JSON.stringify(c, null, 2)); };
+  // ==== ENC-BEGIN (تشفير البيانات: AES-256-GCM + scrypt) ====
+  const crypto = require('crypto');
+  let encKey = null, encSalt = null, encFile = false;
+  const isEnv = (t) => typeof t === 'string' && t.startsWith('{"acc_enc"');
+  const encDerive = (pw, saltB64) => crypto.scryptSync(String(pw), Buffer.from(saltB64, 'base64'), 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  const encPackWith = (key, salt, text) => {
+    const iv = crypto.randomBytes(12);
+    const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+    const ct = Buffer.concat([c.update(String(text), 'utf8'), c.final()]);
+    return JSON.stringify({ acc_enc: 1, v: 1, salt, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') });
+  };
+  const encOpen = (key, text) => {
+    const o = JSON.parse(text);
+    const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(o.iv, 'base64'));
+    d.setAuthTag(Buffer.from(o.tag, 'base64'));
+    return Buffer.concat([d.update(Buffer.from(o.ct, 'base64')), d.final()]).toString('utf8');
+  };
+  const encPack = (text) => encPackWith(encKey, encSalt, text);
+  // ==== ENC-END ====
+  try { encFile = isEnv(fs.readFileSync(dataFile, 'utf8').slice(0, 40)); } catch (e) {}
   const mirrorDir = () => { const m = readCfg().mirrorDir; return m && fs.existsSync(m) ? m : null; };
 
   function prune(dir, keep) {
@@ -46,13 +66,15 @@ if (!gotLock) {
   function copyToMirror(name, buf) {
     const m = mirrorDir();
     if (!m) return;
-    try { fs.writeFileSync(path.join(m, name), buf); } catch (e) { log('mirror failed: ' + e.message); }
+    try { fs.writeFileSync(path.join(m, name), buf); const c = readCfg(); if (!c.lastMirror || Date.now() - c.lastMirror > 60e3) { c.lastMirror = Date.now(); writeCfg(c); } } catch (e) { log('mirror failed: ' + e.message); }
   }
 
   // حفظ ملف البيانات الرئيسي (ذرّي: كتابة مؤقتة ثم إعادة تسمية)
   function flush() {
     if (pending == null) return;
+    if (encFile && !encKey) { pending = null; log('save blocked: data is locked'); return; }
     const json = pending; pending = null;
+    const out = encKey ? encPack(json) : json;
     try {
       ensure();
       const tmp = dataFile + '.tmp';
@@ -60,25 +82,29 @@ if (!gotLock) {
         fs.copyFileSync(dataFile, path.join(dataDir, 'data.prev.json'));
         lastRot = Date.now();
       }
-      fs.writeFileSync(tmp, json);
+      fs.writeFileSync(tmp, out);
       fs.renameSync(tmp, dataFile);
       if (Date.now() - lastAuto > 10 * 60e3) {
         lastAuto = Date.now();
         const day = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
         const name = 'auto-' + day + '.json';
-        fs.writeFileSync(path.join(backupDir, name), json);
-        copyToMirror(name, json);
+        fs.writeFileSync(path.join(backupDir, name), out);
+        copyToMirror(name, out);
         prune(backupDir, 150);
       }
     } catch (e) { log('save failed: ' + e.message); }
   }
 
-  ipcMain.on('data:load', (e) => { try { e.returnValue = fs.readFileSync(dataFile, 'utf8'); } catch (err) { e.returnValue = null; } });
+  ipcMain.on('data:load', (e) => { try { const t = fs.readFileSync(dataFile, 'utf8'); if (isEnv(t)) { e.returnValue = encKey ? encOpen(encKey, t) : '__LOCKED__'; } else e.returnValue = t; } catch (err) { e.returnValue = encFile ? '__LOCKED__' : null; } });
   ipcMain.on('data:save', (e, json) => { pending = json; clearTimeout(timer); timer = setTimeout(flush, 400); });
   ipcMain.handle('file:save', (e, name, bytes) => {
     ensure();
     const safe = path.basename(String(name));
-    const buf = Buffer.from(bytes);
+    let buf = Buffer.from(bytes);
+    if (encKey) {
+      if (/\.json$/i.test(safe)) { const t = buf.toString('utf8'); if (!isEnv(t)) buf = Buffer.from(encPack(t)); }
+      else if (/\.xlsx$/i.test(safe)) return false;
+    }
     fs.writeFileSync(path.join(backupDir, safe), buf);
     copyToMirror(safe, buf);
     prune(backupDir, 150);
@@ -116,7 +142,101 @@ if (!gotLock) {
       return { ok: false, err: e.message };
     }
   });
-  ipcMain.handle('cfg:get', () => ({ dataFile, backupDir, mirrorDir: readCfg().mirrorDir || '', version: app.getVersion() }));
+  ipcMain.handle('cfg:get', () => ({ dataFile, backupDir, mirrorDir: readCfg().mirrorDir || '', lastMirror: readCfg().lastMirror || 0, enc: encFile ? (encKey ? 'on' : 'locked') : 'off', version: app.getVersion() }));
+  // ---- تشفير البيانات ----
+  const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+  const encNames = /^(auto-|backup-)[^\\/]*\.json$/i;
+  const encFiles = () => {
+    const L = [path.join(dataDir, 'data.prev.json')];
+    [backupDir, mirrorDir()].forEach((d) => { if (!d) return; try { fs.readdirSync(d).forEach((n) => { if (encNames.test(n)) L.push(path.join(d, n)); }); } catch (e) {} });
+    return L;
+  };
+  const encConvert = (toEnc) => {
+    encFiles().forEach((fp) => {
+      try {
+        if (!fs.existsSync(fp)) return;
+        const t = fs.readFileSync(fp, 'utf8');
+        if (toEnc) { if (isEnv(t)) return; const o = JSON.parse(t); if (!o || !o.items) return; fs.writeFileSync(fp, encPack(t)); }
+        else { if (!isEnv(t)) return; fs.writeFileSync(fp, encOpen(encKey, t)); }
+      } catch (e) { log('enc convert failed ' + fp + ': ' + e.message); }
+    });
+  };
+  ipcMain.on('enc:state', (e) => { e.returnValue = encFile ? (encKey ? 'on' : 'locked') : 'off'; });
+  ipcMain.handle('enc:unlock', async (e, pw) => {
+    try {
+      const t = fs.readFileSync(dataFile, 'utf8');
+      if (!isEnv(t)) return { ok: false, err: 'الملف مش مشفّر' };
+      const salt = JSON.parse(t).salt, key = encDerive(pw, salt);
+      encOpen(key, t);
+      encKey = key; encSalt = salt; encFile = true; log('unlocked');
+      return { ok: true };
+    } catch (err) { await delay(700); return { ok: false, err: 'الباسورد غلط' }; }
+  });
+  ipcMain.handle('enc:enable', (e, pw, json) => {
+    if (encFile) return { ok: false, err: 'التشفير مفعّل بالفعل' };
+    pw = String(pw || '');
+    if (pw.length < 8) return { ok: false, err: 'الباسورد 8 حروف على الأقل' };
+    try {
+      const salt = crypto.randomBytes(16).toString('base64'), key = encDerive(pw, salt);
+      ensure();
+      const tmp = dataFile + '.tmp';
+      fs.writeFileSync(tmp, encPackWith(key, salt, json));
+      fs.renameSync(tmp, dataFile);
+      encKey = key; encSalt = salt; encFile = true; pending = null;
+      encConvert(true);
+      log('encryption enabled');
+      return { ok: true };
+    } catch (err) { log('enable failed: ' + err.message); return { ok: false, err: err.message }; }
+  });
+  ipcMain.handle('enc:disable', async (e, pw, json) => {
+    if (!encFile || !encKey) return { ok: false, err: 'التشفير مش مفعّل' };
+    try {
+      const k = encDerive(pw, encSalt);
+      if (!crypto.timingSafeEqual(k, encKey)) throw new Error('bad');
+    } catch (err) { await delay(700); return { ok: false, err: 'الباسورد غلط' }; }
+    try {
+      const tmp = dataFile + '.tmp';
+      fs.writeFileSync(tmp, json);
+      fs.renameSync(tmp, dataFile);
+      encConvert(false);
+      encKey = null; encSalt = null; encFile = false; pending = null;
+      log('encryption disabled');
+      return { ok: true };
+    } catch (err) { log('disable failed: ' + err.message); return { ok: false, err: err.message }; }
+  });
+  ipcMain.handle('enc:pack', (e, json) => (encKey ? encPack(json) : json));
+  ipcMain.handle('enc:unpack', async (e, text, pw) => {
+    try {
+      const o = JSON.parse(text);
+      if (!o || !o.acc_enc) return { ok: false, err: 'الملف مش مشفّر' };
+      let k;
+      if (pw == null || pw === '') { if (!encKey || o.salt !== encSalt) return { ok: false, err: 'محتاج باسورد' }; k = encKey; }
+      else k = encDerive(pw, o.salt);
+      return { ok: true, json: encOpen(k, text) };
+    } catch (err) { await delay(700); return { ok: false, err: 'الباسورد غلط أو الملف تالف' }; }
+  });
+  // فحص النسخ الاحتياطية: بيفتح أحدث الملفات ويتأكد إنها سليمة ويعدّ محتوياتها
+  ipcMain.handle('bk:check', () => {
+    const cnt = (o) => ({ items: (o.items || []).length, sales: (o.sales || []).length, sup: (o.sup || []).length, cash: (o.cash || []).length, wd: (o.wd || []).length, u: (o.u || []).length });
+    const out = [];
+    const probe = (fp, label) => {
+      try {
+        const st = fs.statSync(fp);
+        let t = fs.readFileSync(fp, 'utf8'), enc = false;
+        if (isEnv(t)) { enc = true; if (!encKey) { out.push({ label, name: path.basename(fp), t: st.mtimeMs, size: st.size, ok: false, enc, err: 'مشفّر ومقفول' }); return; } t = encOpen(encKey, t); }
+        const o = JSON.parse(t);
+        const ok = !!(o && o.items && o.sales && o.set);
+        out.push({ label, name: path.basename(fp), t: st.mtimeMs, size: st.size, ok, enc, c: ok ? cnt(o) : null, err: ok ? '' : 'مش شكل بيانات البرنامج' });
+      } catch (err) { out.push({ label, name: path.basename(fp), t: 0, size: 0, ok: false, err: 'تالف: ' + err.message }); }
+    };
+    const newest = (d, n) => { try { return fs.readdirSync(d).filter((x) => encNames.test(x)).map((x) => ({ x, t: fs.statSync(path.join(d, x)).mtimeMs })).sort((a, b) => b.t - a.t).slice(0, n).map((f) => path.join(d, f.x)); } catch (e) { return []; } };
+    probe(dataFile, 'الملف الرئيسي');
+    if (fs.existsSync(path.join(dataDir, 'data.prev.json'))) probe(path.join(dataDir, 'data.prev.json'), 'نسخة الساعة اللي فاتت');
+    newest(backupDir, 2).forEach((fp) => probe(fp, 'فولدر النسخ على الجهاز'));
+    const md = mirrorDir();
+    if (md) newest(md, 2).forEach((fp) => probe(fp, 'النسخة المرآة (مكان تاني)'));
+    return out;
+  });
   // طباعة عبر نافذة الطباعة الأصلية لنظام التشغيل (بدون هيدر/فوتر المتصفح، وبهوامش ثابتة)
   ipcMain.handle('page:print', (e, opts) => new Promise((resolve) => {
     const wc = win.webContents;
@@ -145,6 +265,25 @@ if (!gotLock) {
     }
     return html;
   });
+  // رقم الجهاز لتفعيل البرنامج: مشتق من معرّف ويندوز (MachineGuid) وبيفضل ثابت حتى بعد إعادة تثبيت البرنامج
+  function deviceId() {
+    let raw = '';
+    try {
+      if (process.platform === 'win32') {
+        const out = require('child_process').execSync('reg query "HKLM\\SOFTWARE\\Microsoft\\Cryptography" /v MachineGuid', { encoding: 'utf8', windowsHide: true, timeout: 5000 });
+        const m = out.match(/MachineGuid\s+REG_SZ\s+(\S+)/i);
+        if (m) raw = m[1];
+      }
+    } catch (e) {}
+    if (!raw) {
+      const f = path.join(app.getPath('userData'), 'device.id');
+      try { raw = fs.readFileSync(f, 'utf8').trim(); } catch (e) {}
+      if (!raw) { raw = require('crypto').randomUUID(); try { fs.writeFileSync(f, raw); } catch (e) {} }
+    }
+    const h = require('crypto').createHash('sha256').update('ACCDEV|' + raw).digest('hex').toUpperCase().slice(0, 12);
+    return h.match(/.{4}/g).join('-');
+  }
+  ipcMain.on('act:id', (e) => { e.returnValue = deviceId(); });
   ipcMain.on('app:quit', () => { forceQuit = true; flush(); app.quit(); });
 
   // صفحة البرنامج: الأولوية للـ index.html جنب main.js، وبعدين الأماكن القديمة
@@ -168,7 +307,7 @@ if (!gotLock) {
     win = new BrowserWindow({
       width: 1366, height: 820, show: true, backgroundColor: '#eef2f1', autoHideMenuBar: true, title: APP_TITLE,
       icon: fs.existsSync(iconPath) ? iconPath : undefined,
-      webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
+      webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, devTools: !app.isPackaged }
     });
     win.maximize();
     const wc = win.webContents;
@@ -187,7 +326,7 @@ if (!gotLock) {
     });
     // F12 أو Ctrl+Shift+I يفتحوا أدوات المطوّر (للتشخيص)
     wc.on('before-input-event', (e, input) => {
-      if (input.type === 'keyDown' && (input.key === 'F12' || (input.control && input.shift && String(input.key).toUpperCase() === 'I'))) wc.toggleDevTools();
+      if (!app.isPackaged && input.type === 'keyDown' && (input.key === 'F12' || (input.control && input.shift && String(input.key).toUpperCase() === 'I'))) wc.toggleDevTools();
     });
 
     // الروابط الخارجية (واتساب، اتصال...) تتفتح في المتصفح العادي
