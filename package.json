@@ -1,6 +1,6 @@
 {
   "name": "accounting-desktop",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Accounting program",
   "main": "main.js",
   "author": "Shop",
@@ -10,11 +10,11 @@
     "release": "electron-builder --win nsis --publish always"
   },
   "dependencies": {
-    "electron-updater": "^6.3.9"
+    "electron-updater": "^6.8.0"
   },
   "devDependencies": {
-    "electron": "^31.0.0",
-    "electron-builder": "^24.13.3"
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
   },
   "build": {
     "appId": "com.shop.accounting",
@@ -46,7 +46,7 @@
       "repo": "accounting-desktop"
     }
   },
-  "allowScripts": {
-    "electron@31.7.7": true
+  "engines": {
+    "node": ">=22"
   }
 }
