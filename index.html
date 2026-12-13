@@ -695,8 +695,47 @@ html:has(.loginw){background:radial-gradient(1100px 520px at 50% -8%,color-mix(i
 .lgc h2{display:flex;align-items:center;gap:10px;font-size:22px;margin-bottom:4px}
 .lgc .btn{height:48px;font-size:16px;border-radius:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ===== v1.0.8 themes ===== */
+.skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+.skc{border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;padding:8px;cursor:pointer;font:inherit;text-align:center}
+.skc.on{border-color:var(--pr);box-shadow:0 0 0 2px var(--soft)}
+.skc span{display:block;font-weight:800;margin-top:6px}.skc small{display:block;color:var(--mut);font-size:11px}
+.skp{height:64px;border-radius:8px;position:relative;overflow:hidden;border:1px solid #0002}
+.skp i{position:absolute;top:0;left:0;right:0;height:16px}
+.skp b{position:absolute;top:24px;right:8px;left:34px;bottom:8px;border-radius:5px;border:1px solid #0002}
+.skp u{position:absolute;top:24px;left:8px;width:20px;height:12px;border-radius:4px}
+.dbt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+button.dbb{text-align:start;font:inherit;color:inherit;cursor:pointer}
+.bd.w{background:var(--warn)}
+html[data-skin]{font-family:var(--ff,"Segoe UI",Tahoma,Arial,sans-serif)}
+html[data-skin] body{font-family:inherit;background-image:var(--bgi,none);background-attachment:fixed}
+html[data-skin] header{background:var(--hdr);box-shadow:var(--hsh,0 2px 10px #0003);border-bottom:var(--hbd,0)}
+html[data-skin] header,html[data-skin] header input,html[data-skin] header input::placeholder{color:#fff}
+html[data-skin] nav{background:var(--nvb,var(--card))}
+html[data-skin] #side{background:var(--sdb,var(--card))}
+html[data-skin] .k,html[data-skin] .tw,html[data-skin] #box,html[data-skin] #box2{border-radius:var(--rd,10px);box-shadow:var(--sh,none)}
+html[data-skin] .btn,html[data-skin] input,html[data-skin] select,html[data-skin] textarea,html[data-skin] nav button,html[data-skin] .sd-item{border-radius:calc(var(--rd,10px)*.7)}
+html[data-skin] th{background:var(--thb,var(--soft));color:var(--thc,var(--pr))}
+html[data-skin] h2,html[data-skin] h3{font-weight:var(--hw,800);letter-spacing:var(--ls,0)}
+html:root[data-skin="ocean"]{--bg:#e9f1fb;--card:#fff;--tx:#0f2742;--mut:#5b7390;--bd:#d0e0f2;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--hdr:linear-gradient(135deg,#0a3a8c,#1e88e5);--rd:14px;--sh:0 4px 16px #1565c01f;--nvb:#f4f8fd;--sdb:#f4f8fd}
+html:root[data-skin="midnight"]{--bg:#080c18;--card:#0f1628;--tx:#e6edf9;--mut:#8a9bbd;--bd:#1d2a48;--ok:#34d399;--bad:#fb7185;--warn:#fbbf24;--hdr:linear-gradient(90deg,#0a0f21,#14224a);--hbd:1px solid #22d3ee55;--hsh:0 0 18px #22d3ee33;--rd:14px;--sh:0 0 0 1px #22d3ee1a,0 10px 28px #0009;--nvb:#0b1122;--sdb:#0b1122;--thb:#13203d;--thc:#67e8f9}
+html:root[data-skin="emerald"]{--bg:#06120d;--card:#0c1f17;--tx:#f1ead0;--mut:#a4b6a2;--bd:#25432f;--ok:#4ade80;--bad:#f87171;--warn:#e5b94a;--hdr:linear-gradient(135deg,#0f4a34,#062a1d);--hbd:2px solid #d4af37;--hsh:none;--rd:6px;--sh:0 2px 0 #d4af3722;--nvb:#0a1a13;--sdb:#0a1a13;--thb:#123524;--thc:#e5c75b;--ff:"Sakkal Majalla","Traditional Arabic",Georgia,serif;--hw:700}
+html:root[data-skin="carbon"]{--bg:#101012;--card:#1a1a1d;--tx:#f3f3f4;--mut:#98989f;--bd:#2c2c31;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--hdr:#1a1a1d;--hbd:3px solid #ff7a1a;--hsh:none;--rd:3px;--sh:none;--nvb:#141416;--sdb:#141416;--thb:#232327;--thc:#ff9a4d;--ff:"Bahnschrift","Segoe UI",Tahoma,sans-serif}
+html:root[data-skin="glass"]{--bg:#140c2e;--card:#221747;--tx:#f3eeff;--mut:#b9abe3;--bd:#3a2c70;--ok:#4ade80;--bad:#fb7185;--warn:#fbbf24;--hdr:linear-gradient(135deg,#4c1d95,#1d4ed8);--rd:22px;--sh:0 12px 34px #0007;--nvb:#1a1139;--sdb:#1a1139;--bgi:linear-gradient(135deg,#1b1038 0%,#2a1659 45%,#0f2a4d 100%);--thb:#2d2060;--thc:#c4b5fd}
+html:root[data-skin="sunset"]{--bg:#fff4ef;--card:#fff;--tx:#3a1d22;--mut:#8a6168;--bd:#f4d5cf;--ok:#16a34a;--bad:#be123c;--warn:#d97706;--hdr:linear-gradient(90deg,#f97316,#e11d48);--rd:20px;--sh:0 8px 22px #e11d481f;--nvb:#fffaf8;--sdb:#fffaf8;--thb:#ffe9e3;--thc:#be123c;--ff:"Trebuchet MS","Segoe UI",Tahoma,sans-serif}
+html:root[data-skin="paper"]{--bg:#f3ead4;--card:#fffaf0;--tx:#35260f;--mut:#7a6a4d;--bd:#d9c9a3;--ok:#3f7d3a;--bad:#a32d2d;--warn:#a8741a;--hdr:#5b3e17;--hsh:none;--hbd:3px double #d9c9a3;--rd:2px;--sh:none;--nvb:#efe3c6;--sdb:#efe3c6;--thb:#eadcb8;--thc:#5b3e17;--ff:"Sakkal Majalla","Traditional Arabic",Georgia,"Times New Roman",serif;--hw:700}
+html:root[data-skin="mono"]{--bg:#f4f4f4;--card:#fff;--tx:#111;--mut:#666;--bd:#d6d6d6;--ok:#15803d;--bad:#b91c1c;--warn:#a16207;--hdr:#111;--hsh:none;--rd:0px;--sh:none;--nvb:#fff;--sdb:#fff;--thb:#eee;--thc:#111;--ls:.2px}
+html[data-skin="paper"] body,html[data-skin="emerald"] body{font-size:17px}
+html[data-skin="carbon"] td,html[data-skin="carbon"] th{padding:6px 9px}
+html[data-den="compact"] td,html[data-den="compact"] th{padding:5px 8px}
+html[data-den="compact"] .btn{padding:6px 11px}html[data-den="compact"] #v{padding:8px}
+html[data-den="comfy"] td,html[data-den="comfy"] th{padding:14px 14px}
+html[data-den="comfy"] .btn{padding:12px 18px}html[data-den="comfy"] body{font-size:16px}
+html[data-rd] .k,html[data-rd] .tw,html[data-rd] #box,html[data-rd] #box2,html[data-rd] .btn,html[data-rd] input,html[data-rd] select,html[data-rd] textarea,html[data-rd] nav button,html[data-rd] .sd-item{border-radius:var(--rdx)!important}
+@media print{html[data-skin] body{background:#fff!important;background-image:none!important;color:#000}}
 </style>
-<style id="pgs"></style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript></head>
+<style id="pgs"></style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript><style>@media print{#pa *,#pa .lgo,#pa .lgw,#pa .pgf,#pa .inv{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
+</head>
 <body>
 <div id="app"></div>
 <div id="ov"><div id="bx"><div id="bxh"><b id="bxt"></b><button class="wb" onclick="minWin()" title="تصغير">—</button><button class="wb mx" onclick="maxWin()" title="تكبير">⤢</button><button class="wb x" onclick="xClose()" title="إغلاق">✕</button></div><div id="box"></div></div></div>
