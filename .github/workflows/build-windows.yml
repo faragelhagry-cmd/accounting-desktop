@@ -23,7 +23,7 @@ jobs:
           for f in main.js preload.js package.json index.html app.js icon.ico; do
             if [ ! -f "$f" ]; then echo "::error::الملف $f مش موجود في الصفحة الرئيسية للـ Repository - ارفعه جنب package.json"; exit 1; fi
           done
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm install
