@@ -36,7 +36,7 @@ jobs:
           npx --yes @electron/asar list dist/win-unpacked/resources/app.asar | tee asar-list.txt
           grep -q "index.html" asar-list.txt || { echo "::error::index.html مش جوه البرنامج المتبني"; exit 1; }
           grep -q "app.js" asar-list.txt || { echo "::error::app.js مش جوه البرنامج المتبني"; exit 1; }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Accounting-Installer
           path: |
