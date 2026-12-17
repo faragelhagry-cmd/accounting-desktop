@@ -54,7 +54,8 @@ if (!gotLock) {
   const encPack = (text) => encPackWith(encKey, encSalt, text);
   // ==== ENC-END ====
   try { encFile = isEnv(fs.readFileSync(dataFile, 'utf8').slice(0, 40)); } catch (e) {}
-  const mirrorDir = () => { const m = readCfg().mirrorDir; return m && fs.existsSync(m) ? m : null; };
+  const mirrorDirs = () => { const c = readCfg(), L = []; [c.mirrorDir, c.mirrorGd, c.mirrorOd].forEach((x) => { if (x && fs.existsSync(x) && L.indexOf(x) < 0) L.push(x); }); return L; };
+  const mirrorDir = () => mirrorDirs()[0] || null;
 
   function prune(dir, keep) {
     try {
@@ -64,9 +65,9 @@ if (!gotLock) {
   }
 
   function copyToMirror(name, buf) {
-    const m = mirrorDir();
-    if (!m) return;
-    try { fs.writeFileSync(path.join(m, name), buf); const c = readCfg(); if (!c.lastMirror || Date.now() - c.lastMirror > 60e3) { c.lastMirror = Date.now(); writeCfg(c); } } catch (e) { log('mirror failed: ' + e.message); }
+    mirrorDirs().forEach((m) => {
+      try { fs.writeFileSync(path.join(m, name), buf); const c = readCfg(); if (!c.lastMirror || Date.now() - c.lastMirror > 60e3) { c.lastMirror = Date.now(); writeCfg(c); } } catch (e) { log('mirror failed: ' + e.message); }
+    });
   }
 
   // حفظ ملف البيانات الرئيسي (ذرّي: كتابة مؤقتة ثم إعادة تسمية)
@@ -116,6 +117,38 @@ if (!gotLock) {
     const c = readCfg(); c.mirrorDir = r.filePaths[0]; writeCfg(c);
     return c.mirrorDir;
   });
+  // ---- ربط Google Drive / OneDrive عن طريق فولدر التزامن اللي بيتثبت على الجهاز ----
+  const cloudDetect = () => {
+    const home = require('os').homedir(), L = [];
+    const add = (kind, name, p) => { try { if (p && fs.existsSync(p) && fs.statSync(p).isDirectory() && !L.some((x) => x.path === p)) L.push({ kind, name, path: p }); } catch (e) {} };
+    ['OneDrive', 'OneDriveConsumer', 'OneDriveCommercial'].forEach((k) => add('onedrive', 'OneDrive', process.env[k]));
+    try { fs.readdirSync(home).forEach((n) => { if (/^OneDrive/i.test(n)) add('onedrive', n, path.join(home, n)); if (/^(Google Drive|My Drive)$/i.test(n)) add('gdrive', n, path.join(home, n)); }); } catch (e) {}
+    if (process.platform === 'win32') { 'DEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((l) => { ['My Drive', 'Google Drive'].forEach((n) => add('gdrive', 'Google Drive (' + l + ':)', l + ':\\' + n)); }); }
+    return L;
+  };
+  const cloudKey = { gdrive: 'mirrorGd', onedrive: 'mirrorOd' };
+  const cloudSet = (kind, base) => {
+    const target = path.join(base, 'Accounting-Backups');
+    fs.mkdirSync(target, { recursive: true });
+    fs.writeFileSync(path.join(target, '.write-test'), String(Date.now()));
+    try { fs.unlinkSync(path.join(target, '.write-test')); } catch (e) {}
+    const c = readCfg(); c[cloudKey[kind]] = target; writeCfg(c);
+    try { const df = fs.readFileSync(dataFile); copyToMirror('data-latest.json', df); } catch (e) {}
+    return target;
+  };
+  ipcMain.handle('cloud:detect', () => cloudDetect());
+  ipcMain.handle('cloud:use', (e, kind, p) => {
+    if (!cloudKey[kind]) return { ok: false, err: 'نوع غير معروف' };
+    if (!cloudDetect().some((x) => x.path === p)) return { ok: false, err: 'الفولدر ده مش من اللي اتلقى' };
+    try { return { ok: true, path: cloudSet(kind, p) }; } catch (err) { return { ok: false, err: err.message }; }
+  });
+  ipcMain.handle('cloud:pick', async (e, kind) => {
+    if (!cloudKey[kind]) return { ok: false, err: 'نوع غير معروف' };
+    const r = await dialog.showOpenDialog(win, { title: kind === 'gdrive' ? 'اختار فولدر Google Drive على الجهاز' : 'اختار فولدر OneDrive على الجهاز', properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return { ok: false, err: '' };
+    try { return { ok: true, path: cloudSet(kind, r.filePaths[0]) }; } catch (err) { return { ok: false, err: err.message }; }
+  });
+  ipcMain.handle('cloud:clear', (e, kind) => { if (!cloudKey[kind]) return false; const c = readCfg(); delete c[cloudKey[kind]]; writeCfg(c); return true; });
   ipcMain.handle('dir:pickData', async () => {
     const r = await dialog.showOpenDialog(win, { title: 'اختار فولدر جديد لحفظ بيانات البرنامج', properties: ['openDirectory', 'createDirectory'] });
     if (r.canceled || !r.filePaths[0]) return null;
@@ -142,13 +175,13 @@ if (!gotLock) {
       return { ok: false, err: e.message };
     }
   });
-  ipcMain.handle('cfg:get', () => ({ dataFile, backupDir, mirrorDir: readCfg().mirrorDir || '', lastMirror: readCfg().lastMirror || 0, enc: encFile ? (encKey ? 'on' : 'locked') : 'off', version: app.getVersion() }));
+  ipcMain.handle('cfg:get', () => ({ dataFile, backupDir, mirrorDir: mirrorDir() || '', mirrors: { gd: readCfg().mirrorGd || '', od: readCfg().mirrorOd || '', other: readCfg().mirrorDir || '' }, lastMirror: readCfg().lastMirror || 0, enc: encFile ? (encKey ? 'on' : 'locked') : 'off', version: app.getVersion() }));
   // ---- تشفير البيانات ----
   const delay = (ms) => new Promise((r) => setTimeout(r, ms));
   const encNames = /^(auto-|backup-)[^\\/]*\.json$/i;
   const encFiles = () => {
     const L = [path.join(dataDir, 'data.prev.json')];
-    [backupDir, mirrorDir()].forEach((d) => { if (!d) return; try { fs.readdirSync(d).forEach((n) => { if (encNames.test(n)) L.push(path.join(d, n)); }); } catch (e) {} });
+    [backupDir].concat(mirrorDirs()).forEach((d) => { if (!d) return; try { fs.readdirSync(d).forEach((n) => { if (encNames.test(n)) L.push(path.join(d, n)); }); } catch (e) {} });
     return L;
   };
   const encConvert = (toEnc) => {
@@ -233,8 +266,7 @@ if (!gotLock) {
     probe(dataFile, 'الملف الرئيسي');
     if (fs.existsSync(path.join(dataDir, 'data.prev.json'))) probe(path.join(dataDir, 'data.prev.json'), 'نسخة الساعة اللي فاتت');
     newest(backupDir, 2).forEach((fp) => probe(fp, 'فولدر النسخ على الجهاز'));
-    const md = mirrorDir();
-    if (md) newest(md, 2).forEach((fp) => probe(fp, 'النسخة المرآة (مكان تاني)'));
+    mirrorDirs().forEach((md) => newest(md, 2).forEach((fp) => probe(fp, 'النسخة المرآة (مكان تاني)')));
     return out;
   });
   // طباعة عبر نافذة الطباعة الأصلية لنظام التشغيل (بدون هيدر/فوتر المتصفح، وبهوامش ثابتة)
