@@ -1,11 +1,12 @@
 {
   "name": "accounting-desktop",
-  "version": "1.0.10",
+  "version": "1.0.17",
   "description": "Accounting program",
   "main": "main.js",
   "author": "Shop",
   "scripts": {
     "start": "electron .",
+    "test": "node --test tests/*.test.js",
     "dist": "electron-builder --win nsis --publish never",
     "release": "electron-builder --win nsis --publish always"
   },
@@ -14,7 +15,8 @@
   },
   "devDependencies": {
     "electron": "^45.0.0",
-    "electron-builder": "^26.0.0"
+    "electron-builder": "^26.0.0",
+    "jsdom": "^31.3.0"
   },
   "build": {
     "appId": "com.shop.accounting",

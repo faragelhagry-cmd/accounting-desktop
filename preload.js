@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld('appBridge', {
   version: '1.0.0',
   loadData: () => ipcRenderer.sendSync('data:load'),
   saveData: (json) => ipcRenderer.send('data:save', json),
-  saveBackup: (name, bytes) => ipcRenderer.invoke('file:save', name, bytes),
+  saveBackup: (name, bytes, keep) => ipcRenderer.invoke('file:save', name, bytes, keep),
   pickMirror: () => ipcRenderer.invoke('dir:pick'),
   cloudDetect: () => ipcRenderer.invoke('cloud:detect'),
   cloudUse: (kind, p) => ipcRenderer.invoke('cloud:use', kind, p),
